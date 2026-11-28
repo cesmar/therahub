@@ -4,11 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**TheraHub** is a multi-tenant SaaS platform for independent psychologists to manage their own patients, scheduling, and clinical records. Each psychologist is an isolated tenant — they never see each other's data.
+**TheraHub** is a multi-tenant SaaS platform for psychology practices to manage their patients, scheduling, and clinical records. The tenant is the `Practice`, which can have one or more psychologists. Practices never see each other's data.
 
 - **Solo developer:** Carlos (senior .NET + Angular fullstack freelancer)
-- **Pilot client:** One psychologist financing initial development
-- **Goal:** Scale to multiple paying psychologists after MVP
+- **Pilot client:** One practice with one psychologist, financing initial development
+- **Goal:** Scale to multiple paying practices after MVP
 
 ---
 
@@ -48,7 +48,7 @@ src/
   TheraHub.Domain/         # Entities, value objects, domain rules
   TheraHub.Application/    # Use cases, abstractions, validation pipeline
   TheraHub.Infrastructure/ # Mediator implementation, EF Core, infrastructure services
-  TheraHub.Api/            # ASP.NET Core 9 Web API, controllers, DI wiring
+  TheraHub.Api/            # ASP.NET Core 10 Web API, controllers, DI wiring
 tests/                     # Test projects (no test projects created yet — directory is a placeholder)
 ```
 
@@ -65,8 +65,7 @@ tests/                     # Test projects (no test projects created yet — dir
 
 Multi-tenancy is **row-level isolation** using a `PracticeId` discriminator on every tenant-scoped entity. This is a core invariant — never omit it.
 
-- **`Practice`** (`TheraHub.Domain/Entities/Practice.cs`) is the tenant entity — referred to as "Tenant" in planning/issues, but the actual class name is `Practice`. Each Practice maps to one Psychologist.
-- **Hybrid onboarding:** Carlos (admin) activates the Practice (`IsActive` / `ActivatedAt`); the psychologist completes their own profile.
+- **`Practice`** (`TheraHub.Domain/Entities/Practice.cs`) is the tenant entity — referred to as "Tenant" in planning/issues, but the actual class name is `Practice`. A Practice has N psychologists; filtering by psychologist is done in handlers, not in global filters.
 - **`ICurrentTenant`** (`TheraHub.Application/Abstractions/Tenancy/ICurrentTenant.cs`) exposes `PracticeId`. It's implemented by `Infrastructure/Services/CurrentTenant.cs`, which reads the `practiceId` claim off the current `HttpContext.User` — it throws if there's no authenticated user, so it can't be resolved outside a request (e.g. in background jobs) without a different implementation.
 - **Global query filters are applied per-entity, not automatically.** `TheraHubDbContext.OnModelCreating` calls `ApplyConfigurationsFromAssembly` for conventional config, then explicitly applies each tenant-scoped `IEntityTypeConfiguration<T>` (see `UserConfiguration`, `PsychologistConfiguration`). Each of those configs calls `builder.HasQueryFilter(e => e.PracticeId == _dbContext.CurrentPracticeId && !e.IsDeleted)` in `Configure()`. **When adding a new tenant-scoped entity, you must wire this up by hand**: give the configuration class a constructor taking `TheraHubDbContext`, add the query filter, and add the `new XConfiguration(this)` line in `OnModelCreating`. There is no base-class or reflection mechanism doing this for you.
 - **Tenant-scoped configuration classes must depend on `TheraHubDbContext`, not `ICurrentTenant`, in their query filters.** `TheraHubDbContext` exposes `public int CurrentPracticeId => _currentTenant.PracticeId;` specifically for this. EF Core caches the built model across requests, so a filter closure that captures an injected `ICurrentTenant` instance directly gets permanently bound to whichever DbContext instance happened to build the model first (a real bug we hit and fixed). Filters rooted at a member access on the DbContext type itself are rebound by EF Core to the actual current instance at query time — that's why the property must live on the DbContext, and configuration classes must hold a reference to the DbContext (passed as `this` from `OnModelCreating`) rather than to `ICurrentTenant` or any other captured service.
@@ -93,8 +92,8 @@ Multi-tenancy is **row-level isolation** using a `PracticeId` discriminator on e
 
 | Concern | Technology |
 |---|---|
-| Backend framework | ASP.NET Core 9 |
-| ORM | EF Core (SQL Server — no engine-specific SQL) |
+| Backend framework | ASP.NET Core 10 |
+| ORM | EF Core 10 (SQL Server — no engine-specific SQL) |
 | Database (local) | SQL Server Developer |
 | Database (production pilot) | SQL Server Express |
 | Validation | FluentValidation |
@@ -133,8 +132,9 @@ The project implements its **own CQRS mediator** (not MediatR). Understanding th
 
 ## Key Conventions
 
-- **Target Framework**: .NET 9.0 across all projects
-- **Nullable reference types** and **implicit usings** are enabled globally
+- **Target Framework**: .NET 10, set in `Directory.Build.props` (together with Nullable and ImplicitUsings, enabled globally)
+- **SDK** is pinned in `global.json`
+- **Package versions** live only in `Directory.Packages.props` (Central Package Management) — never put `Version` in a `.csproj`
 - All handlers are async; return `Task<Result<T>>` rather than throwing exceptions
 - `Result<T>` is the standard return type for all handler responses — do not throw for expected failures
 - FluentValidation validators live alongside their command/query in the `Application` layer
@@ -147,12 +147,12 @@ The project implements its **own CQRS mediator** (not MediatR). Understanding th
 | # | Module | Status |
 |---|---|---|
 | 1 | Auth & Users | 🔄 In progress |
-| 2 | Patients | 📋 Pending |
-| 3 | Scheduling & Appointments | 📋 Pending |
+| 2 | Patients & Client Systems | 📋 Pending |
+| 3 | Scheduling | 📋 Pending |
 | 4 | Clinical Records | 📋 Pending |
-| 5 | Billing & Payments (internal only — no tax authority integration) | 📋 Pending |
-| 6 | Reports & Dashboard (per psychologist, not consolidated) | 📋 Pending |
-| 7 | General Settings per psychologist | 📋 Pending |
+| 5 | Billing & Payments | 📋 Pending |
+| 6 | Reports & Dashboard | 📋 Pending |
+| 7 | Settings | 📋 Pending |
 
 > **Out of MVP scope:** Platform billing module (subscription charged to psychologists for using TheraHub).
 
@@ -166,9 +166,10 @@ The project implements its **own CQRS mediator** (not MediatR). Understanding th
 | #15 | Implement custom mediator pattern | ✅ Done |
 | #18 | Define core domain entities and base abstractions | ✅ Done |
 | #19 | Configure EF Core with multi-tenant global query filters | ✅ Done |
-| #31 | Populate audit fields and soft delete via SaveChanges interceptor | 🔄 In progress |
-| #20 | Implement Tenant activation flow (hybrid onboarding) | 📋 Pending |
-| #21 | Implement Auth: registration + login + JWT | 📋 Pending |
+| #31 | Populate audit fields and soft delete via SaveChanges interceptor | ✅ Done |
+| #33 | Upgrade backend to .NET 10 LTS | 🔄 In progress |
+| #34 | Follow-up to #33 (updates DB-first, audit and PostgreSQL notes) | 📋 Pending |
+| #21 | Implement Auth: registration + login + JWT (block G, after the MVP demo) | 📋 Pending |
 
 ---
 
