@@ -1,5 +1,7 @@
 ﻿using FluentValidation;
+using FluentValidation.Results;
 using TheraHub.Application.Abstractions.Mediator;
+using TheraHub.Application.Abstractions.Results;
 
 namespace TheraHub.Infrastructure.Mediator;
 
@@ -21,19 +23,24 @@ public class ValidationBehavior<TRequest, TResult> : IPipelineBehavior<TRequest,
             return await next();
 
         var context = new ValidationContext<TRequest>(request);
+        var failures = new List<ValidationFailure>();
 
-        var failures = _validators
-            .Select(v => v.Validate(context))
-            .SelectMany(result => result.Errors)
-            .Where(error => error is not null)
-            .ToList();
-
-        if (failures.Count != 0)
+        // Sequential on purpose: async rules may share the same scoped DbContext, which is not thread-safe.
+        foreach (var validator in _validators)
         {
-            var errors = string.Join(", ", failures.Select(f => f.ErrorMessage));
-            return Result<TResult>.Failure(errors);
+            var result = await validator.ValidateAsync(context, cancellationToken);
+            failures.AddRange(result.Errors.Where(error => error is not null));
         }
 
-        return await next();
+        if (failures.Count == 0)
+            return await next();
+
+        var fields = failures
+            .GroupBy(failure => FieldPath.ToCamelCase(failure.PropertyName))
+            .ToDictionary(
+                group => group.Key,
+                group => group.Select(failure => failure.ErrorMessage).Distinct().ToArray());
+
+        return Error.Validation(fields);
     }
 }

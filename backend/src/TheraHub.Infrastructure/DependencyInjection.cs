@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TheraHub.Application.Abstractions.Authentication;
 using TheraHub.Application.Abstractions.Mediator;
+using TheraHub.Application.Abstractions.Persistence;
 using TheraHub.Application.Abstractions.Tenancy;
 using TheraHub.Infrastructure.Mediator;
 using TheraHub.Infrastructure.Persistence;
@@ -30,6 +31,8 @@ public static class DependencyInjection
             options.AddInterceptors(sp.GetServices<ISaveChangesInterceptor>());
             options.UseSqlServer(configuration.GetConnectionString("DefaultConnection"));
         });
+
+        services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<TheraHubDbContext>());
 
         return services;
     }

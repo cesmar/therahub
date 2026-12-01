@@ -1,13 +1,16 @@
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
+using TheraHub.Application.Abstractions.Persistence;
+using TheraHub.Application.Abstractions.Results;
 using TheraHub.Application.Abstractions.Tenancy;
 using TheraHub.Domain.Common;
 using TheraHub.Domain.Entities;
 using TheraHub.Infrastructure.Persistence.Configurations;
+using TheraHub.Infrastructure.Persistence.Errors;
 
 namespace TheraHub.Infrastructure.Persistence;
 
-public class TheraHubDbContext : DbContext
+public class TheraHubDbContext : DbContext, IApplicationDbContext
 {
     private readonly ICurrentTenant _currentTenant;
 
@@ -26,6 +29,38 @@ public class TheraHubDbContext : DbContext
     // query time, even though the model itself is built once and cached. Capturing ICurrentTenant directly
     // in the filter would bake in whichever instance happened to build the model.
     public int CurrentPracticeId => _currentTenant.PracticeId;
+
+    public async Task<Result<Unit>> SaveAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await SaveChangesAsync(cancellationToken);
+            return Result<Unit>.Success(Unit.Value);
+        }
+        catch (DbUpdateException exception)
+        {
+            var error = DbExceptionTranslator.Translate(exception);
+            if (error is null)
+                throw;
+
+            DiscardFailedEntries(exception);
+            return error;
+        }
+    }
+
+    // After a failed save the tracked entries keep their pending state and would be retried on the next
+    // save. Detach the ones that failed so the context stays usable.
+    private void DiscardFailedEntries(DbUpdateException exception)
+    {
+        if (exception.Entries.Count == 0)
+        {
+            ChangeTracker.Clear();
+            return;
+        }
+
+        foreach (var entry in exception.Entries)
+            entry.State = EntityState.Detached;
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
