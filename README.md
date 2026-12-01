@@ -35,7 +35,7 @@ Planned delivery with test data: **Monday, December 21, 2026** (GitHub milestone
 
 ### Backend
 
-- **.NET 10 LTS** (upgrade from .NET 9 in #33) — Clean Architecture (`Domain`, `Application`, `Infrastructure`, `Api`) with controllers
+- **.NET 10 LTS** — Clean Architecture (`Domain`, `Application`, `Infrastructure`, `Api`) with controllers
 - **CQRS** with a custom mediator (no MediatR) and `Result<T>` for expected failures
 - **FluentValidation** for input validation
 - **Entity Framework Core**, **DB-first**: entities and configurations are mapped by hand to the existing tables (no EF migrations; removed in #34)
@@ -92,7 +92,7 @@ therahub/
 
 ### Backend
 
-Requirements: .NET SDK (10 once #33 is merged), SQL Server with the `db_dev_therahub` database created by the DbUp scripts.
+Requirements: .NET 10 SDK, SQL Server with the `db_dev_therahub` database created by the DbUp scripts.
 
 ```bash
 cd backend

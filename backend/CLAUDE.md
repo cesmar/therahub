@@ -57,7 +57,10 @@ tests/                     # Test projects (no test projects created yet — dir
 - **No MediatR** — avoided due to commercial licensing from v13. The custom mediator is intentional and must be preserved.
 - **Modular monolith** — not microservices. Do not suggest splitting into separate services.
 - **Vertical slices by feature** inside the Application layer — each feature/module has its own folder.
-- **EF Core without engine-specific SQL** — keeps the door open for future migration from SQL Server to PostgreSQL. Never use raw SQL or SQL Server-specific functions.
+- **SQL Server only** — no portability to other engines is planned. EF Core is the default data access; Dapper is allowed for read-only reports.
+- **DB-first** — the schema lives in the DbUp repo/folder outside this repo (database `db_dev_therahub`). There are no EF migrations: never run `dotnet ef migrations` or `dotnet ef database update`. `Microsoft.EntityFrameworkCore.Design`/`.Tools` stay only for `dotnet ef dbcontext scaffold` as a reference (never commit scaffolded code).
+- **Tables without `PracticeId`** (ClinicalRecord, InformedConsent, EmergencyContact, SystemMember, SystemPsychologist) are always read through their `ClientSystem`.
+- **Connection string** comes from user-secrets, never from committed files: `dotnet user-secrets set "ConnectionStrings:DefaultConnection" "<connection string>" --project src/TheraHub.Api`. Never print, log or commit connection strings.
 
 ---
 
@@ -84,7 +87,7 @@ Multi-tenancy is **row-level isolation** using a `PracticeId` discriminator on e
 - `CreatedBy`/`UpdatedBy` are populated from `ICurrentUser.Id` (falls back to `"system"` when there's no authenticated user); `ICurrentUser` never throws, unlike `ICurrentTenant`.
 - Soft-deleted rows are excluded from normal queries by the same tenant query filter (`!e.IsDeleted`, see Multi-Tenancy above). To read deleted rows, use `IgnoreQueryFilters()`.
 - **`DbSet.ExecuteDelete()`/`ExecuteUpdate()` bypass `SaveChanges` entirely** — they compile straight to SQL and never run through the interceptor. Don't use them on audited/soft-deletable entities; anything needing audit stamping or soft delete must go through `SaveChanges`/`SaveChangesAsync`.
-- `CreatedBy`/`UpdatedBy` are `nvarchar(256)`, configured once in `TheraHubDbContext.OnModelCreating` via a loop over all root entity types deriving from `BaseAuditableEntity` — not per-entity, so new entities get it automatically.
+- `CreatedBy`/`UpdatedBy` are `nvarchar(100)` (DB v2), configured once in `TheraHubDbContext.OnModelCreating` via a loop over all root entity types deriving from `BaseAuditableEntity` — not per-entity, so new entities get it automatically.
 
 ---
 
@@ -93,7 +96,7 @@ Multi-tenancy is **row-level isolation** using a `PracticeId` discriminator on e
 | Concern | Technology |
 |---|---|
 | Backend framework | ASP.NET Core 10 |
-| ORM | EF Core 10 (SQL Server — no engine-specific SQL) |
+| ORM | EF Core 10, DB-first (SQL Server only; Dapper allowed for read-only reports) |
 | Database (local) | SQL Server Developer |
 | Database (production pilot) | SQL Server Express |
 | Validation | FluentValidation |
@@ -124,7 +127,7 @@ The project implements its **own CQRS mediator** (not MediatR). Understanding th
 **Pipeline execution order:**
 `ISender.SendCommandAsync()`/`SendQueryAsync()` → `ValidationBehavior` (FluentValidation) → handler → `Result<T>`
 
-**See** `Application/Test/TestCommand.cs` and `Api/Controllers/HealthController.cs` for working examples of the full flow.
+There is no sample use case in the repo. The first real examples arrive with #34 (`GET /api/me`, `RenamePractice`).
 
 > ⚠️ C# does not infer generic type arguments from return types. Always specify `<TResult>` explicitly when calling `ExecutePipelineAsync<TResult>(...)`.
 
@@ -167,8 +170,8 @@ The project implements its **own CQRS mediator** (not MediatR). Understanding th
 | #18 | Define core domain entities and base abstractions | ✅ Done |
 | #19 | Configure EF Core with multi-tenant global query filters | ✅ Done |
 | #31 | Populate audit fields and soft delete via SaveChanges interceptor | ✅ Done |
-| #33 | Upgrade backend to .NET 10 LTS | 🔄 In progress |
-| #34 | Follow-up to #33 (updates DB-first, audit and PostgreSQL notes) | 📋 Pending |
+| #33 | Upgrade backend to .NET 10 LTS | ✅ Done |
+| #34 | Align backend foundation with DB v2 (results/errors, entities, multi-tenancy) | 🔄 In progress |
 | #21 | Implement Auth: registration + login + JWT (block G, after the MVP demo) | 📋 Pending |
 
 ---
@@ -197,7 +200,8 @@ The project implements its **own CQRS mediator** (not MediatR). Understanding th
 ## What NOT to do
 
 - ❌ Do not use MediatR — the custom mediator is intentional
-- ❌ Do not use engine-specific SQL (no `GETDATE()`, no SQL Server-only functions)
+- ❌ Do not create EF migrations or run `dotnet ef database update` — the schema is DB-first and managed outside this repo
+- ❌ Do not print, log or commit connection strings or passwords
 - ❌ Do not omit PracticeId from any new tenant-scoped entity, or forget to wire its `HasQueryFilter` in `TheraHubDbContext.OnModelCreating` (it is not automatic)
 - ❌ Do not expose data across tenants in any query
 - ❌ Do not throw exceptions for expected business failures — use `Result<T>`
