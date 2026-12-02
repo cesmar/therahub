@@ -21,10 +21,10 @@ public class TheraHubDbContext : DbContext, IApplicationDbContext
     }
 
     public DbSet<Practice> Practices => Set<Practice>();
-    public DbSet<User> Users => Set<User>();
+    public DbSet<AppUser> AppUsers => Set<AppUser>();
     public DbSet<Psychologist> Psychologists => Set<Psychologist>();
 
-    // Referenced (not captured) by tenant query filters — see UserConfiguration/PsychologistConfiguration.
+    // Referenced (not captured) by tenant query filters — see AppUserConfiguration/PsychologistConfiguration.
     // EF Core rebinds expressions rooted at a DbContext-typed member to the current context instance at
     // query time, even though the model itself is built once and cached. Capturing ICurrentTenant directly
     // in the filter would bake in whichever instance happened to build the model.
@@ -65,7 +65,7 @@ public class TheraHubDbContext : DbContext, IApplicationDbContext
     protected override void OnModelCreating(ModelBuilder builder)
     {
         builder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
-        builder.ApplyConfiguration(new UserConfiguration(this));
+        builder.ApplyConfiguration(new AppUserConfiguration(this));
         builder.ApplyConfiguration(new PsychologistConfiguration(this));
 
         // Applied once for every root entity deriving from BaseAuditableEntity, so a new entity
@@ -73,8 +73,8 @@ public class TheraHubDbContext : DbContext, IApplicationDbContext
         foreach (var entityType in builder.Model.GetEntityTypes()
                      .Where(t => t.BaseType == null && typeof(BaseAuditableEntity).IsAssignableFrom(t.ClrType)))
         {
-            entityType.GetProperty(nameof(BaseAuditableEntity.CreatedBy)).SetMaxLength(256);
-            entityType.GetProperty(nameof(BaseAuditableEntity.UpdatedBy)).SetMaxLength(256);
+            entityType.GetProperty(nameof(BaseAuditableEntity.CreatedBy)).SetMaxLength(100);
+            entityType.GetProperty(nameof(BaseAuditableEntity.UpdatedBy)).SetMaxLength(100);
         }
     }
 }

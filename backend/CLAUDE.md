@@ -91,6 +91,27 @@ Multi-tenancy is **row-level isolation** using a `PracticeId` discriminator on e
 
 ---
 
+## Entities (DB-first mapping)
+
+Entities are hand-written and mapped to the existing DB v2 tables with an `IEntityTypeConfiguration<T>`. Never commit scaffolded code.
+
+- **Domain:** `Id` (int) + `PublicId` (Guid), private setters, no navigation properties, a constructor for the required data. Never `Guid.NewGuid()` for `PublicId`.
+- **Table and keys:** `ToTable("<Table>", "<Schema>")` (schemas: `Prac`, `Sec`, `Clin`, `Cnfg`); `Id` → `HasColumnName("<Table>Id")`; FK columns keep the PK name (`PracticeId`, `AppUserId`).
+- **`PublicId`:** `ValueGeneratedOnAdd().HasDefaultValueSql("NEWSEQUENTIALID()")` so the database generates it (without the default SQL, EF would generate the Guid in the client).
+- **Lengths and nullability** exactly as in the DB. `varchar` columns also get `IsUnicode(false)`.
+- **Column defaults:** do not use `HasDefaultValue` for value types (`bool`, `short`, `byte`). EF treats the CLR default (`false`, `0`) as "not set" and sends the database default instead. Set the same default in the entity (property initializer or constructor) so EF always sends an explicit value.
+- **Triggers:** a table with a trigger needs `builder.ToTable("<Table>", "<Schema>", t => t.HasTrigger("TR_..."))`, or EF uses a plain `OUTPUT` clause that SQL Server rejects. Tables with triggers in DB v2:
+  - `Clin.ClientSystem` — `TR_ClientSystem_ValidateCurrentPsychologist`
+  - `Clin.ClinicalNote` — `TR_ClinicalNote_PreventChangeAfterClose`
+  - `Clin.ClinicalNoteAddendum` — `TR_ClinicalNoteAddendum_PreventChangeAfterClose`
+  - `Clin.ClinicalRecord` — `TR_ClinicalRecord_PreventMigratedChange`
+  - `Clin.ClinicalRecordAddendum` — `TR_ClinicalRecordAddendum_PreventChangeAfterClose`
+  - `Clin.IndividualIntake` — `TR_IndividualIntake_PreventChangeAfterClose`
+  - `Clin.SystemicIntake` — `TR_SystemicIntake_PreventChangeAfterClose`
+- `Practice`, `AppUser` and `Psychologist` have no triggers.
+
+---
+
 ## Stack
 
 | Concern | Technology |
