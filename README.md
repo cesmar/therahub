@@ -105,7 +105,17 @@ dotnet run --project src/TheraHub.Api   # http://localhost:5084
 
 ### Frontend
 
-Instructions will be added with #22 and #23.
+Requirements: Node.js 22.22.3 or later (also supported: `^24.15.0`, `>=26.0.0`) and npm. `frontend/.nvmrc` pins Node 22.
+
+```bash
+cd frontend
+npm install
+npm start        # http://localhost:4200
+npm run lint
+npm run format
+```
+
+The dev proxy to the API comes in #23.
 
 ## Branching strategy
 
