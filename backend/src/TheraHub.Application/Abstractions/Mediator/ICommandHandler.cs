@@ -1,4 +1,6 @@
-﻿namespace TheraHub.Application.Abstractions.Mediator;
+﻿using TheraHub.Application.Abstractions.Results;
+
+namespace TheraHub.Application.Abstractions.Mediator;
 
 public interface ICommandHandler<TCommand, TResult>
     where TCommand : ICommand<TResult>

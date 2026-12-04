@@ -1,4 +1,5 @@
 ﻿using TheraHub.Application.Abstractions.Mediator;
+using TheraHub.Application.Abstractions.Results;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace TheraHub.Infrastructure.Mediator;

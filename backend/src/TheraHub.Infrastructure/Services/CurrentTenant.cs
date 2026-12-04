@@ -1,18 +1,19 @@
-using Microsoft.AspNetCore.Http;
+using TheraHub.Application.Abstractions.Authentication;
 using TheraHub.Application.Abstractions.Tenancy;
 
 namespace TheraHub.Infrastructure.Services;
 
 public class CurrentTenant : ICurrentTenant
 {
-    private readonly IHttpContextAccessor _httpContextAccessor;
+    // No practice has this id, so tenant-filtered queries return nothing when there is no user.
+    public const int NoTenant = -1;
 
-    public CurrentTenant(IHttpContextAccessor httpContextAccessor)
+    private readonly ICurrentUser _currentUser;
+
+    public CurrentTenant(ICurrentUser currentUser)
     {
-        _httpContextAccessor = httpContextAccessor;
+        _currentUser = currentUser;
     }
 
-    public int PracticeId =>
-        int.Parse(_httpContextAccessor.HttpContext!.User
-            .FindFirst("practiceId")!.Value);
+    public int PracticeId => _currentUser.PracticeId ?? NoTenant;
 }

@@ -38,7 +38,7 @@ public class AuditableEntityInterceptor : SaveChangesInterceptor
             return;
 
         var now = _timeProvider.GetUtcNow();
-        var userId = _currentUser.Id ?? "system";
+        var userName = _currentUser.UserName ?? "system";
 
         foreach (var entry in context.ChangeTracker.Entries<BaseAuditableEntity>())
         {
@@ -46,19 +46,19 @@ public class AuditableEntityInterceptor : SaveChangesInterceptor
             {
                 case EntityState.Added:
                     entry.Property(e => e.CreatedAt).CurrentValue = now;
-                    entry.Property(e => e.CreatedBy).CurrentValue = userId;
+                    entry.Property(e => e.CreatedBy).CurrentValue = userName;
                     break;
 
                 case EntityState.Modified:
                     entry.Property(e => e.UpdatedAt).CurrentValue = now;
-                    entry.Property(e => e.UpdatedBy).CurrentValue = userId;
+                    entry.Property(e => e.UpdatedBy).CurrentValue = userName;
                     break;
 
                 case EntityState.Deleted:
                     entry.State = EntityState.Unchanged;
                     entry.Property(e => e.IsDeleted).CurrentValue = true;
                     entry.Property(e => e.UpdatedAt).CurrentValue = now;
-                    entry.Property(e => e.UpdatedBy).CurrentValue = userId;
+                    entry.Property(e => e.UpdatedBy).CurrentValue = userName;
                     break;
             }
         }
