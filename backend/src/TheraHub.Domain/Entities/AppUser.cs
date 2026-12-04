@@ -2,7 +2,7 @@ using TheraHub.Domain.Common;
 
 namespace TheraHub.Domain.Entities;
 
-public class AppUser : BaseAuditableEntity
+public class AppUser : BaseAuditableEntity, ITenantEntity
 {
     public int Id { get; private set; }
     public Guid PublicId { get; private set; }

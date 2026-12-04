@@ -2,7 +2,7 @@ using TheraHub.Domain.Common;
 
 namespace TheraHub.Domain.Entities;
 
-public class Psychologist : BaseAuditableEntity
+public class Psychologist : BaseAuditableEntity, ITenantEntity
 {
     public int Id { get; private set; }
     public Guid PublicId { get; private set; }

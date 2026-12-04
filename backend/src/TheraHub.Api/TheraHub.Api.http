@@ -4,3 +4,18 @@ GET {{TheraHub.Api_HostAddress}}/api/health
 Accept: application/json
 
 ###
+
+GET {{TheraHub.Api_HostAddress}}/api/me
+Accept: application/json
+
+###
+
+PUT {{TheraHub.Api_HostAddress}}/api/practice/name
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Consultorio de prueba"
+}
+
+###

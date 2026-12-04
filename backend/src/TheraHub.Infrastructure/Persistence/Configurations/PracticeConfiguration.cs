@@ -35,7 +35,5 @@ public class PracticeConfiguration : IEntityTypeConfiguration<Practice>
         builder.Property(p => p.RecordCodeFormat)
             .IsRequired()
             .HasMaxLength(50);
-
-        builder.HasQueryFilter(p => !p.IsDeleted);
     }
 }

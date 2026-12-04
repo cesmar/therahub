@@ -6,13 +6,6 @@ namespace TheraHub.Infrastructure.Persistence.Configurations;
 
 public class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
 {
-    private readonly TheraHubDbContext _dbContext;
-
-    public AppUserConfiguration(TheraHubDbContext dbContext)
-    {
-        _dbContext = dbContext;
-    }
-
     public void Configure(EntityTypeBuilder<AppUser> builder)
     {
         builder.ToTable("AppUser", "Sec");
@@ -35,9 +28,5 @@ public class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
         builder.Property(u => u.PasswordHash)
             .IsRequired()
             .HasMaxLength(500);
-
-        // Filter rooted at a DbContext member so EF rebinds it to the current context at query time.
-        // Replaced by named filters in #34 section D.
-        builder.HasQueryFilter(u => u.PracticeId == _dbContext.CurrentPracticeId && !u.IsDeleted);
     }
 }
