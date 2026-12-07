@@ -64,3 +64,6 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 - The API is reached through `/api` with a dev proxy (#23). Errors arrive as `ProblemDetails` / `ValidationProblemDetails` with camelCase field keys.
 - UI texts in Spanish; code and issues in English.
 - Branches `feature/<issue>-<short-description>`, conventional commits. Do not commit (Carlos commits).
+- Forms: typed Reactive Forms for the MVP, not Signal Forms. This replaces the Signal Forms guidance above.
+- API errors arrive as `ApiError`. Use `applyServerErrors` for 400s, and show the returned messages and any other error in the screen.
+- The API runs with the `http` launch profile behind the dev proxy.

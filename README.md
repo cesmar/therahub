@@ -110,12 +110,27 @@ Requirements: Node.js 22.22.3 or later (also supported: `^24.15.0`, `>=26.0.0`) 
 ```bash
 cd frontend
 npm install
-npm start        # http://localhost:4200
+npm start        # http://localhost:4200 (start the API first)
 npm run lint
 npm run format
 ```
 
-The dev proxy to the API comes in #23.
+The dev server proxies `/api` to the API, so start the API first with the `http` profile, then run `npm start`:
+
+```bash
+cd backend
+dotnet run --project src/TheraHub.Api --launch-profile http
+```
+
+#### Testing from another device at home
+
+Open `http://<PC-IP>:4200`. Windows needs this firewall rule once (run PowerShell as administrator):
+
+```powershell
+New-NetFirewallRule -DisplayName "TheraHub dev 4200" -Direction Inbound -Protocol TCP -LocalPort 4200 -Profile Private -Action Allow
+```
+
+> **Warning:** the API only listens on localhost, but the dev proxy makes it reachable from the whole network, and there is no login yet. Use test data only, and do not run `npm start` on networks you do not trust.
 
 ## Branching strategy
 
